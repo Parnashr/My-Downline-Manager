@@ -1,26 +1,38 @@
-# My Downline Manager – Advanced Starter (v2)
+# My Downline Manager – Team Banjarahills
 
-Team Banjarahills Android Kotlin project.
+Android Kotlin application.
 
-## Features included
+## Included in the current source
 - Import selected phone contacts after permission is granted.
 - Duplicate phone number check (last 10 digits).
-- Offline local member storage.
+- Offline member storage on the device.
 - Search by member name or phone number.
 - Dashboard totals and current-month CNC Done/Pending counts.
-- Mark CNC Done / Undo, Call via Android dialer, Share reminder, Delete confirmation.
-- Telugu Text-to-Speech reminder preview (voice depends on the phone's installed TTS engine).
-- Monthly reminder notification scheduled for 9:00 AM on dates 2–14, with next reminder rescheduled after each alert.
+- Mark CNC Done / Undo, open the phone dialer, share a reminder, and delete with confirmation.
+- Telugu text-to-speech reminder preview (voice depends on the phone's installed TTS engine).
+- Monthly reminder notification scheduled for 9:00 AM on dates 2–14.
 - Reschedule reminder after device reboot.
 - Share/export member list as JSON text backup.
 
-## Build APK using GitHub Actions
-1. Upload the contents of this project folder into the root of your GitHub repository (not the ZIP file).
-2. Commit the uploaded files to branch `main`.
-3. Open the repository's **Actions** tab.
-4. Select **Build Android APK** and run it, or wait for a push build.
-5. When the run completes successfully, open it and download the artifact named `My-Downline-Manager-debug-apk`.
-6. Extract the artifact ZIP and install `app-debug.apk` on your Android phone.
+## Build a signed release APK
+1. Open the repository's **Actions** tab.
+2. Select **Build Android APK** and run it, or push a commit to `main`.
+3. The workflow builds `app/build/outputs/apk/release/app-release.apk`.
+4. Download the artifact named **My-Downline-Manager-release-apk** from the completed workflow run, or download the APK from the GitHub Release.
 
-## Important
-This is a source project, not an APK. It has not been compiled or tested on a physical device in this environment. Android battery restrictions and notification permissions may affect reminder delivery. TTS Telugu voice quality/gender depends on the installed engine. Call opens the dialer; it does not automatically call or play voice to the other person. Share opens the Android share sheet; it does not send messages automatically. Cloud sync, Firebase, and remote auto-calling are not included.
+## Required GitHub Actions secrets
+The signed release build requires these repository secrets:
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
+
+## Important feature limitations in this source version
+- The app opens the Android dialer; it does not automatically place calls.
+- It does not automatically send SMS or WhatsApp messages.
+- The Telugu TTS feature is a local preview only; it does not speak to a person during a phone call.
+- Member data is stored locally on the device. Cloud sync and Firebase backup are not included.
+- Reminder delivery can be affected by Android notification permissions and battery restrictions.
+
+## Updating the app
+Installing a newer APK signed with the same release keystore and using the same application ID should update the existing installation while retaining app-private local data. Keep the release keystore safe; losing it prevents normal in-place updates signed with the original key.
