@@ -50,6 +50,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         load()
+        if (intent?.getBooleanExtra("open_cnc_pending", false) == true) filter = "PENDING"
         tts = TextToSpeech(this, this)
         createChannel()
         askNotificationPermission()
@@ -982,10 +983,19 @@ object ReminderScheduler {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            val openPending = Intent(context, MainActivity::class.java).apply {
+                putExtra("open_cnc_pending", true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+            val contentIntent = PendingIntent.getActivity(
+                context, 801, openPending,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context,"cnc_reminders") else Notification.Builder(context)
             notification.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Team Banjarahills – CNC Reminder")
-                .setContentText("ఈ నెల 2 నుంచి 14వ తేదీ లోపు మీ టీమ్ CNC ఫాలో-అప్ పూర్తి చేయండి.")
+                .setContentTitle("Team Banjarahills – CNC Pending Follow-up")
+                .setContentText("CNC Pending సభ్యుల జాబితా చూడటానికి ఇక్కడ నొక్కండి.")
+                .setContentIntent(contentIntent)
                 .setAutoCancel(true)
             context.getSystemService(NotificationManager::class.java).notify(800, notification.build())
         }
