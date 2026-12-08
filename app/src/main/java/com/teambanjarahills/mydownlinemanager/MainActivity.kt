@@ -104,6 +104,78 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }.start()
     }
 
+    private fun showHomeMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, "⚙️  Settings / App Language")
+        popup.menu.add(0, 2, 1, "✨  Special Features")
+        popup.menu.add(0, 3, 2, "📤  Backup / Share Member List")
+        popup.menu.add(0, 4, 3, "🎬  CNC Reminder Center")
+        popup.menu.add(0, 5, 4, "🤖  AI Assistant")
+        popup.menu.add(0, 6, 5, "🔄  Check for Updates")
+        popup.menu.add(0, 7, 6, "ℹ️  About App")
+        popup.menu.add(0, 8, 7, "❓  Help")
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> showLanguageSettings()
+                2 -> showSpecialFeatures()
+                3 -> shareBackup()
+                4 -> startActivity(Intent(this, CncReminderCenterActivity::class.java))
+                5 -> showAiAssistant()
+                6 -> checkForUpdates()
+                7 -> showAboutApp()
+                8 -> showAppHelp()
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun showSpecialFeatures() {
+        val options = arrayOf(
+            "🔔  Monthly CNC reminder",
+            "🔊  Telugu / Hindi / English voice reminder",
+            "🟢  WhatsApp Boot Camp message",
+            "📅  Meeting message",
+            "🎬  CNC Reminder Shorts",
+            "🤖  AI Assistant",
+            "📞  Individual call reminder"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Special Features / ప్రత్యేక ఫీచర్లు")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        ReminderScheduler.scheduleNext(this)
+                        toast("Monthly CNC reminder scheduled")
+                    }
+                    1 -> speakReminder()
+                    2 -> showEventMessage("BOOT CAMP")
+                    3 -> showEventMessage("MEETING")
+                    4 -> startActivity(Intent(this, CncReminderCenterActivity::class.java))
+                    5 -> showAiAssistant()
+                    6 -> AlertDialog.Builder(this)
+                        .setTitle("Call Reminder")
+                        .setMessage("సభ్యుడి దగ్గర ఉన్న Call Alert బటన్‌ను నొక్కి తేదీ, సమయం ఎంచుకోండి. ఆ సమయంలో నోటిఫికేషన్ వస్తుంది; దాన్ని నొక్కితే Dialer తెరుచుకుంటుంది. యాప్ స్వయంగా కాల్ చేయదు.")
+                        .setPositiveButton("OK", null).show()
+                }
+            }.setNegativeButton("Close", null).show()
+    }
+
+    private fun showAboutApp() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+        AlertDialog.Builder(this)
+            .setTitle("My Downline Manager")
+            .setMessage("Team Banjarahills\\nVersion: $version\\n\\nమీ టీమ్ సభ్యులు, CNC స్థితి, రిమైండర్లు మరియు సందేశాలను నిర్వహించడానికి రూపొందించిన యాప్.")
+            .setPositiveButton("OK", null).show()
+    }
+
+    private fun showAppHelp() {
+        AlertDialog.Builder(this)
+            .setTitle("Help / సహాయం")
+            .setMessage("• Import Contacts: ఫోన్ Contacts నుంచి మీరు ఎంచుకున్న సభ్యులను జోడించండి.\\n• Add Member: సభ్యుడి వివరాలు నమోదు చేయండి.\\n• CNC Done: ఈ నెల CNC పూర్తయినట్లు గుర్తించండి.\\n• Backup: సభ్యుల జాబితాను ఫైల్/మెసేజ్‌గా భద్రపరచండి.\\n• Call Alert: రిమైండర్ సమయానికి Dialer తెరుస్తుంది; కాల్ మీరు చేయాలి.\\n• మీ సభ్యుల డేటా ఈ ఫోన్‌లోనే నిల్వ ఉంటుంది.")
+            .setPositiveButton("OK", null).show()
+    }
+
     private fun buildScreen() {
         val scroll = ScrollView(this).apply {
             setBackgroundColor(0xFFF3F6FC.toInt())
@@ -151,7 +223,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "TEAM BANJARAHILLS"
             textSize = 11f; setTextColor(0xFFFFD6F0.toInt())
         })
-        header.addView(brand)
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val menuButton = TextView(this).apply {
+            text = "⋮"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            contentDescription = "More options"
+            setPadding(dp(10), 0, dp(6), 0)
+            setOnClickListener { showHomeMenu(this) }
+        }
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(52)))
         main.addView(header, marginParams(-1, -2, 0, 0, 0, 18))
 
         summary = TextView(this).apply {
