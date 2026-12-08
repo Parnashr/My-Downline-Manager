@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.teambanjarahills.mydownlinemanager"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.teambanjarahills.mydownlinemanager"
         minSdk = 23
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "1"}"
     }
