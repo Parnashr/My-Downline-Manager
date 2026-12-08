@@ -118,6 +118,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.menu.add(0, 8, 7, "❓  Help")
         popup.menu.add(0, 9, 8, "🛍️  Vestige Product Catalogue")
         popup.menu.add(0, 10, 9, "🎟️  Product Voucher / Offers")
+        popup.menu.add(0, 11, 10, "🎥  Zoom Meetings")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showLanguageSettings()
@@ -130,6 +131,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 8 -> showAppHelp()
                 9 -> openOfficialVestigePage("https://global.myvestige.com/downloadsNew.aspx")
                 10 -> showVoucherCenter()
+                11 -> showZoomMeetingCenter()
             }
             true
         }
@@ -180,6 +182,65 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             (resources.displayMetrics.widthPixels * 0.96f).toInt(),
             (resources.displayMetrics.heightPixels * 0.84f).toInt()
         )
+    }
+
+    // Save and open an existing Zoom meeting link supplied by the user.
+    private fun showZoomMeetingCenter() {
+        val linkInput = EditText(this).apply {
+            hint = "Paste Zoom meeting link (https://zoom.us/...)"
+            setSingleLine(true)
+            textSize = 15f
+            setText(prefs.getString("zoom_meeting_link", ""))
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            addView(TextView(this@MainActivity).apply {
+                text = "మీ Zoom మీటింగ్ లింక్‌ను ఇక్కడ Paste చేసి Save చేయండి. తర్వాత Join లేదా Share చేయవచ్చు."
+                textSize = 14f
+                setPadding(0, 0, 0, dp(8))
+            })
+            addView(linkInput)
+            addView(actionButton("📋  Copy Zoom Link", 0xFF2878C8.toInt()) {
+                val link = linkInput.text.toString().trim()
+                if (link.isBlank()) toast("ముందుగా Zoom link paste చేయండి")
+                else {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Zoom meeting link", link))
+                    toast("Zoom link copied")
+                }
+            }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("🎥 Zoom Meetings")
+            .setView(box)
+            .setPositiveButton("Join Zoom") { _, _ ->
+                val link = linkInput.text.toString().trim()
+                if (link.startsWith("https://")) {
+                    prefs.edit().putString("zoom_meeting_link", link).apply()
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                    catch (_: Exception) { toast("Zoom link తెరవలేకపోయాం") }
+                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
+            }
+            .setNeutralButton("Share Link") { _, _ ->
+                val link = linkInput.text.toString().trim()
+                if (link.startsWith("https://")) {
+                    prefs.edit().putString("zoom_meeting_link", link).apply()
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "🎥 Team Banjarahills Zoom Meeting\n$link")
+                    }
+                    startActivity(Intent.createChooser(share, "Share Zoom meeting link"))
+                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
+            }
+            .setNegativeButton("Save Link") { _, _ ->
+                val link = linkInput.text.toString().trim()
+                if (link.startsWith("https://")) {
+                    prefs.edit().putString("zoom_meeting_link", link).apply()
+                    toast("Zoom link saved")
+                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
+            }
+            .show()
     }
 
     private fun showSpecialFeatures() {
