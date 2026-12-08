@@ -42,6 +42,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val prefs by lazy { getSharedPreferences("downline_data", MODE_PRIVATE) }
     private val contactPermission = 201
     private val notifyPermission = 202
+    private val smsPermission = 203
     private val monthKey get() = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -179,6 +180,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         row3.addView(actionButton("🟢  WhatsApp Boot Camp", 0xFF159B63.toInt()) { showEventMessage("BOOT CAMP") }, weightedParams())
         row3.addView(actionButton("📅  Meeting Message", 0xFF2878C8.toInt()) { showEventMessage("MEETING") }, weightedParams())
         actionGrid.addView(row3)
+        val row4 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row4.addView(actionButton("📩  SMS Automation", 0xFF168C82.toInt()) { startBulkSmsAutomation() }, weightedParams())
+        row4.addView(actionButton("📞  Call Reminder Info", 0xFFB65A25.toInt()) {
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("Call reminders")
+                .setMessage("ప్రతి సభ్యుడి దగ్గర ఉన్న Call Alert బటన్ ద్వారా సమయం ఎంచుకోండి. ఆ సమయానికి నోటిఫికేషన్ వస్తుంది; దానిని నొక్కితే Dialer తెరుచుకుంటుంది. Android అనుమతి లేకుండా యాప్ స్వయంగా కాల్ ప్రారంభించదు.")
+                .setPositiveButton("OK", null).show()
+        }, weightedParams())
+        actionGrid.addView(row4)
         actionGrid.addView(actionButton("🔄  Check for Updates / అప్‌డేట్స్", 0xFF0B7894.toInt()) { checkForUpdates() }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(6) })
         actionGrid.addView(actionButton("🎬  CNC Reminder Center / CNC షార్ట్స్", 0xFFB65A25.toInt()) { startActivity(Intent(this, CncReminderCenterActivity::class.java)) }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(6) })
         actionGrid.addView(actionButton("🤖  AI Assistant / AI సహాయకుడు", 0xFF7B42C2.toInt()) { showAiAssistant() }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(6) })
@@ -285,6 +295,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val msg = "నమస్కారం ${m.name} గారు. Team Banjarahills నుంచి మీకు ఒక ముఖ్యమైన సమాచారం. దయచేసి Boot Camp / Meeting వివరాల కోసం స్పందించండి. ధన్యవాదాలు."
                 sendWhatsApp(msg, m.phone)
             })
+            actions.addView(smallButton("Call Alert") { scheduleCallReminder(m) })
             actions.addView(smallButton("Share") {
                 val msg = "నమస్కారం ${m.name} గారు. Team Banjarahills నుంచి CNC రిమైండర్. ఈ నెల 2వ తేదీ నుంచి 14వ తేదీ లోపు మీ CNC పూర్తి చేసుకోండి. ధన్యవాదాలు."
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
@@ -322,6 +333,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onRequestPermissionsResult(requestCode, permissions, results)
         if (requestCode == contactPermission && results.firstOrNull() == PackageManager.PERMISSION_GRANTED) showContactPicker()
         if (requestCode == notifyPermission && results.firstOrNull() == PackageManager.PERMISSION_GRANTED) createChannel()
+        if (requestCode == smsPermission && results.firstOrNull() == PackageManager.PERMISSION_GRANTED) startBulkSmsAutomation()
     }
 
     private fun showContactPicker() {
@@ -407,6 +419,101 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         speak(msg)
     }
+
+    private fun startBulkSmsAutomation() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.SEND_SMS), smsPermission)
+            return
+        }
+        val targets = members.filter { it.doneMonth != monthKey && it.phone.isNotBlank() }
+        if (targets.isEmpty()) { toast("CNC Pending సభ్యులు లేరు"); return }
+        val selected = BooleanArray(targets.size)
+        val labels = targets.map { it.name + " • " + it.phone }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("SMS Automation – Pending CNC")
+            .setMessage("SMS అందుకోవడానికి అంగీకరించిన సభ్యులను మాత్రమే ఎంచుకోండి. ఒక్కసారి గరిష్ఠంగా 25 SMSలు పంపబడతాయి.")
+            .setMultiChoiceItems(labels, selected) { dialog, which, checked ->
+                selected[which] = checked
+                if (selected.count { it } > 25) {
+                    selected[which] = false
+                    (dialog as AlertDialog).listView.setItemChecked(which, false)
+                    toast("ఒక్కసారి గరిష్ఠంగా 25 మందికే పంపవచ్చు")
+                }
+            }
+            .setPositiveButton("Next") { _, _ ->
+                val chosen = targets.filterIndexed { index, _ -> selected[index] }
+                if (chosen.isEmpty()) toast("ముందుగా సభ్యులను ఎంపిక చేయండి")
+                else confirmAndSendSms(chosen)
+            }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun confirmAndSendSms(targets: List<Member>) {
+        val consent = CheckBox(this).apply {
+            text = "ఈ సభ్యులు SMS స్వీకరించడానికి అంగీకరించారు. SMS ఛార్జీలు వర్తించవచ్చు."
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val preview = TextView(this).apply {
+            text = "ఎంపిక చేసిన వారు: " + targets.size + "\n\nసందేశం: Team Banjarahills CNC Reminder – ఈ నెల 2 నుంచి 14 తేదీలలోపు మీ CNC పూర్తి చేయండి. SMS వద్దంటే STOP అని తెలియజేయండి."
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+        }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(preview); addView(consent) }
+        AlertDialog.Builder(this).setTitle("SMS పంపడానికి నిర్ధారించండి").setView(box)
+            .setPositiveButton("Send SMS") { _, _ ->
+                if (!consent.isChecked) toast("సభ్యుల అనుమతి నిర్ధారించండి")
+                else sendSmsBatch(targets)
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun sendSmsBatch(targets: List<Member>) {
+        Thread {
+            var sent = 0
+            var failed = 0
+            val sms = getSystemService(android.telephony.SmsManager::class.java)
+            for (member in targets) {
+                try {
+                    val message = when (language) {
+                        "te" -> "నమస్కారం " + member.name + " గారు. Team Banjarahills CNC రిమైండర్: ఈ నెల 2-14 తేదీలలోపు CNC పూర్తి చేయండి. SMS వద్దంటే STOP అని చెప్పండి."
+                        "hi" -> "नमस्ते " + member.name + " जी। Team Banjarahills CNC रिमाइंडर: इस महीने 2-14 तारीख के बीच CNC पूरा करें। SMS बंद करने के लिए STOP लिखें।"
+                        else -> "Hello " + member.name + ", Team Banjarahills CNC reminder: Please complete CNC between 2-14 this month. Reply STOP to opt out."
+                    }
+                    val parts = sms.divideMessage(message)
+                    if (parts.size > 1) sms.sendMultipartTextMessage(member.phone, null, parts, null, null)
+                    else sms.sendTextMessage(member.phone, null, message, null, null)
+                    sent++
+                    Thread.sleep(2500)
+                } catch (_: Exception) { failed++ }
+            }
+            runOnUiThread { toast("SMS పంపే అభ్యర్థనలు: " + sent + " | విఫలమైనవి: " + failed + ". SIM / SMS balance / network తనిఖీ చేయండి.") }
+        }.start()
+    }
+
+    private fun scheduleCallReminder(member: Member) {
+        val now = Calendar.getInstance()
+        DatePickerDialog(this, { _, year, month, day ->
+            TimePickerDialog(this, { _, hour, minute ->
+                val whenToCall = Calendar.getInstance().apply {
+                    set(year, month, day, hour, minute, 0); set(Calendar.MILLISECOND, 0)
+                }
+                if (whenToCall.timeInMillis <= System.currentTimeMillis()) {
+                    toast("భవిష్యత్తు తేదీ, సమయం ఎంచుకోండి")
+                } else {
+                    val id = member.id.hashCode()
+                    val alarmIntent = Intent(this, CallReminderReceiver::class.java).apply {
+                        putExtra("member_name", member.name)
+                        putExtra("member_phone", member.phone)
+                        putExtra("reminder_id", id)
+                    }
+                    val pending = PendingIntent.getBroadcast(this, id, alarmIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, whenToCall.timeInMillis, pending)
+                    toast(member.name + " కోసం Call Alert సెట్ అయింది")
+                }
+            }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
+        }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
     private fun showAiAssistant() {
         val input = EditText(this).apply {
             hint = tr("Ask about team, CNC, reminders or messages", "టీమ్, CNC, రిమైండర్లు లేదా మెసేజ్‌ల గురించి అడగండి", "टीम, CNC, रिमाइंडर या संदेश के बारे में पूछें")
@@ -569,6 +676,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(NotificationChannel("cnc_reminders","CNC Reminders",NotificationManager.IMPORTANCE_HIGH))
             nm.createNotificationChannel(NotificationChannel("team_event_reminders","Boot Camp & Meeting Alerts",NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel("call_reminders","Member Call Reminders",NotificationManager.IMPORTANCE_HIGH))
         }
     }
     private fun askNotificationPermission() {
@@ -613,6 +721,26 @@ class BootReceiver : BroadcastReceiver() {
 }
 
  
+
+class CallReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val name = intent?.getStringExtra("member_name") ?: "Team member"
+        val phone = intent?.getStringExtra("member_phone") ?: return
+        val id = intent.getIntExtra("reminder_id", phone.hashCode())
+        val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone)))
+        val dialPending = PendingIntent.getActivity(context, id, dialIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = if (Build.VERSION.SDK_INT >= 26)
+            Notification.Builder(context, "call_reminders") else Notification.Builder(context)
+        notification.setSmallIcon(android.R.drawable.ic_menu_call)
+            .setContentTitle("Call reminder – " + name)
+            .setContentText("Tap to open the phone dialer and call " + name + ".")
+            .setContentIntent(dialPending)
+            .setAutoCancel(true)
+        context.getSystemService(NotificationManager::class.java).notify(id, notification.build())
+    }
+}
+
 class EventReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val type = intent?.getStringExtra("event_type") ?: "TEAM EVENT"
