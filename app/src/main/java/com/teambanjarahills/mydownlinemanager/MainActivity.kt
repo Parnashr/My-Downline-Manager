@@ -119,6 +119,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.menu.add(0, 9, 8, "🛍️  Vestige Product Catalogue")
         popup.menu.add(0, 10, 9, "🎟️  Product Voucher / Offers")
         popup.menu.add(0, 11, 10, "🎥  Zoom Meetings")
+        popup.menu.add(0, 12, 11, "✏️  Edit Team Name")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showLanguageSettings()
@@ -132,12 +133,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 9 -> openOfficialVestigePage("https://global.myvestige.com/downloadsNew.aspx")
                 10 -> showVoucherCenter()
                 11 -> showZoomMeetingCenter()
+                12 -> showTeamNameEditor()
             }
             true
         }
         popup.show()
     }
 
+
+    private fun showTeamNameEditor() {
+        val input = EditText(this).apply {
+            setSingleLine(true)
+            hint = "మీ టీమ్ పేరు"
+            setText(prefs.getString("team_name", "TEAM BANJARAHILLS") ?: "TEAM BANJARAHILLS")
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("✏️ Edit Team Name / టీమ్ పేరు మార్చండి")
+            .setMessage("మీకు కావలసిన టీమ్ పేరును ఇక్కడ రాయండి.")
+            .setView(input)
+            .setPositiveButton("Save / సేవ్") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotBlank()) {
+                    prefs.edit().putString("team_name", name).apply()
+                    buildScreen()
+                    Toast.makeText(this, "టీమ్ పేరు సేవ్ అయింది", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "టీమ్ పేరు ఖాళీగా ఉండకూడదు", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
     private fun openOfficialVestigePage(url: String) {
         try {
@@ -359,7 +386,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTypeface(null, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
-            text = "TEAM BANJARAHILLS"
+            text = prefs.getString("team_name", "TEAM BANJARAHILLS") ?: "TEAM BANJARAHILLS"
             textSize = 11f
             setTextColor(0xFFE8D7A8.toInt())
         })
