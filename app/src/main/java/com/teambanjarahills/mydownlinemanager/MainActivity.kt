@@ -184,63 +184,82 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
     }
 
-    // Save and open an existing Zoom meeting link supplied by the user.
+    // Two separate daily Zoom sessions with independent links.
     private fun showZoomMeetingCenter() {
-        val linkInput = EditText(this).apply {
-            hint = "Paste Zoom meeting link (https://zoom.us/...)"
+        val morningInput = EditText(this).apply {
+            hint = "Morning Zoom link (https://zoom.us/...)"
             setSingleLine(true)
-            textSize = 15f
-            setText(prefs.getString("zoom_meeting_link", ""))
+            textSize = 14f
+            setText(prefs.getString("zoom_morning_link", ""))
+        }
+        val eveningInput = EditText(this).apply {
+            hint = "Evening Zoom link (https://zoom.us/...)"
+            setSingleLine(true)
+            textSize = 14f
+            setText(prefs.getString("zoom_evening_link", ""))
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setPadding(dp(18), dp(8), dp(18), dp(4))
             addView(TextView(this@MainActivity).apply {
-                text = "మీ Zoom మీటింగ్ లింక్‌ను ఇక్కడ Paste చేసి Save చేయండి. తర్వాత Join లేదా Share చేయవచ్చు."
-                textSize = 14f
-                setPadding(0, 0, 0, dp(8))
+                text = "🌅 Morning Zoom  •  5:00 AM – 6:00 AM"
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(4), 0, dp(6))
             })
-            addView(linkInput)
-            addView(actionButton("📋  Copy Zoom Link", 0xFF2878C8.toInt()) {
-                val link = linkInput.text.toString().trim()
-                if (link.isBlank()) toast("ముందుగా Zoom link paste చేయండి")
-                else {
-                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Zoom meeting link", link))
-                    toast("Zoom link copied")
-                }
-            }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+            addView(morningInput)
+            addView(TextView(this@MainActivity).apply {
+                text = "🌙 Evening Zoom  •  8:00 PM – 9:00 PM"
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(14), 0, dp(6))
+            })
+            addView(eveningInput)
+            addView(TextView(this@MainActivity).apply {
+                text = "రెండు మీటింగ్‌లకు వేర్వేరు Zoom లింకులు నమోదు చేసి Save చేయండి."
+                textSize = 12f
+                setPadding(0, dp(10), 0, 0)
+            })
+        }
+        fun validZoomLink(value: String) = value.isBlank() || (value.startsWith("https://") && value.contains("zoom.us"))
+        fun saveLinks(): Boolean {
+            val morning = morningInput.text.toString().trim()
+            val evening = eveningInput.text.toString().trim()
+            if (!validZoomLink(morning) || !validZoomLink(evening)) {
+                toast("దయచేసి సరైన Zoom https:// link ఇవ్వండి")
+                return false
+            }
+            prefs.edit()
+                .putString("zoom_morning_link", morning)
+                .putString("zoom_evening_link", evening)
+                .apply()
+            toast("రెండు Zoom లింకులు Save అయ్యాయి")
+            return true
         }
         AlertDialog.Builder(this)
-            .setTitle("🎥 Zoom Meetings")
+            .setTitle("🎥 Team Banjarahills Zoom Meetings")
             .setView(box)
-            .setPositiveButton("Join Zoom") { _, _ ->
-                val link = linkInput.text.toString().trim()
-                if (link.startsWith("https://")) {
-                    prefs.edit().putString("zoom_meeting_link", link).apply()
-                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
-                    catch (_: Exception) { toast("Zoom link తెరవలేకపోయాం") }
-                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
+            .setPositiveButton("Save Both Links") { _, _ -> saveLinks() }
+            .setNeutralButton("Join Morning") { _, _ ->
+                if (saveLinks()) openZoomLink(morningInput.text.toString().trim())
             }
-            .setNeutralButton("Share Link") { _, _ ->
-                val link = linkInput.text.toString().trim()
-                if (link.startsWith("https://")) {
-                    prefs.edit().putString("zoom_meeting_link", link).apply()
-                    val share = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "🎥 Team Banjarahills Zoom Meeting\n$link")
-                    }
-                    startActivity(Intent.createChooser(share, "Share Zoom meeting link"))
-                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
+            .setNegativeButton("Join Evening") { _, _ ->
+                if (saveLinks()) openZoomLink(eveningInput.text.toString().trim())
             }
-            .setNegativeButton("Save Link") { _, _ ->
-                val link = linkInput.text.toString().trim()
-                if (link.startsWith("https://")) {
-                    prefs.edit().putString("zoom_meeting_link", link).apply()
-                    toast("Zoom link saved")
-                } else toast("దయచేసి Zoom యొక్క https meeting link ఇవ్వండి")
-            }
+            .setOnDismissListener { }
             .show()
+    }
+
+    private fun openZoomLink(link: String) {
+        if (link.isBlank()) {
+            toast("ముందుగా ఆ మీటింగ్ Zoom link Save చేయండి")
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+        } catch (_: Exception) {
+            toast("Zoom link తెరవలేకపోయాం")
+        }
     }
 
     private fun showSpecialFeatures() {
