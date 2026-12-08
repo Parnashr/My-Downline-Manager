@@ -361,7 +361,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun refreshList() {
         if (!::listArea.isInitialized) return
-        summary.text = "📊  TEAM DASHBOARD\nమొత్తం సభ్యులు: ${members.size}\n✅ CNC పూర్తయింది: ${members.count { it.doneMonth == monthKey }}\n⏳ పెండింగ్: ${members.count { it.doneMonth != monthKey }}"
+        val doneCount = members.count { it.doneMonth == monthKey }
+        val pendingCount = members.size - doneCount
+        val dashboardText = "📊  TEAM DASHBOARD\nDownline Members: ${members.size}\n🟢 CNC Done: $doneCount\n🔴 CNC Pending: $pendingCount"
+        val dashboardSpannable = android.text.SpannableString(dashboardText)
+        val doneStart = dashboardText.indexOf("🟢 CNC Done:")
+        val pendingStart = dashboardText.indexOf("🔴 CNC Pending:")
+        if (doneStart >= 0) dashboardSpannable.setSpan(android.text.style.ForegroundColorSpan(0xFF7CFF9B.toInt()), doneStart, dashboardText.length.takeIf { pendingStart < 0 } ?: pendingStart, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (pendingStart >= 0) dashboardSpannable.setSpan(android.text.style.ForegroundColorSpan(0xFFFF8A8A.toInt()), pendingStart, dashboardText.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        summary.text = dashboardSpannable
         listArea.removeAllViews()
         val q = if (::search.isInitialized) search.text.toString().trim().lowercase(Locale.getDefault()) else ""
         val filtered = members.filter {
@@ -373,10 +381,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         filtered.take(displayLimit).forEach { m ->
             val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(10,12,10,12) }
-            card.background = rounded(0xFFFFFBFF.toInt(), 18)
+            val isCncDone = m.doneMonth == monthKey
+            card.background = rounded(if (isCncDone) 0xFFE5F7E9.toInt() else 0xFFFFE8E8.toInt(), 18)
             card.addView(TextView(this).apply {
-                text = "${m.name}\nID: ${m.memberId.ifBlank { "—" }}\n${m.phone}\nCNC: ${if (m.doneMonth == monthKey) "DONE" else "PENDING"}"
+                text = "${if (isCncDone) "🟢" else "🔴"}  ${m.name}\nID: ${m.memberId.ifBlank { "—" }}\n${m.phone}\nCNC: ${if (isCncDone) "DONE" else "PENDING"}"
                 textSize = 16f
+                setTextColor(if (isCncDone) 0xFF176B35.toInt() else 0xFFB3261E.toInt())
+                setTypeface(null, android.graphics.Typeface.BOLD)
             })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             actions.addView(smallButton(if (m.doneMonth == monthKey) "Undo" else "CNC Done") {
