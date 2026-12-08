@@ -332,28 +332,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroll.addView(main)
         setContentView(scroll)
 
+        // Clean, uncluttered home screen: essential actions only.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(16), dp(14), dp(16))
-            background = gradient(intArrayOf(0xFF123B70.toInt(), 0xFF5636A8.toInt(), 0xFFB83280.toInt()), 24)
+            setPadding(dp(16), dp(14), dp(12), dp(14))
+            background = rounded(0xFF17365D.toInt(), 18)
         }
         val logo = TextView(this).apply {
             text = "✦"
-            textSize = 34f
+            textSize = 28f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            background = gradient(intArrayOf(0xFFFFB547.toInt(), 0xFFFF5F6D.toInt(), 0xFF845EC2.toInt()), 18)
+            background = rounded(0xFFD5A642.toInt(), 14)
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)))
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10),0,0,0) }
+        header.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
         brand.addView(TextView(this).apply {
             text = "My Downline Manager"
-            textSize = 20f; maxLines = 2; setTextColor(0xFFFFFFFF.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+            textSize = 18f
+            maxLines = 1
+            setTextColor(0xFFFFFFFF.toInt())
+            setTypeface(null, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
             text = "TEAM BANJARAHILLS"
-            textSize = 11f; setTextColor(0xFFFFD6F0.toInt())
+            textSize = 11f
+            setTextColor(0xFFE8D7A8.toInt())
         })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val menuButton = TextView(this).apply {
@@ -362,55 +370,41 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
             contentDescription = "More options"
-            setPadding(dp(10), 0, dp(6), 0)
             setOnClickListener { showHomeMenu(this) }
         }
-        header.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(52)))
-        main.addView(header, marginParams(-1, -2, 0, 0, 0, 18))
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(42), dp(48)))
+        main.addView(header, marginParams(-1, -2, 0, 0, 0, 14))
 
         summary = TextView(this).apply {
-            textSize = 18f
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(dp(18), dp(20), dp(18), dp(20))
-            minHeight = dp(132)
+            textSize = 16f
+            setTextColor(0xFF17365D.toInt())
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            minHeight = dp(112)
             gravity = Gravity.CENTER_VERTICAL
-            background = gradient(intArrayOf(0xFF2878C8.toInt(), 0xFF6546C7.toInt(), 0xFFB83280.toInt()), 20)
+            background = rounded(0xFFFFFFFF.toInt(), 16)
+            elevation = dp(2).toFloat()
         }
-        main.addView(summary, marginParams(-1, -2, 0, 0, 0, 16))
+        main.addView(summary, marginParams(-1, -2, 0, 0, 0, 12))
 
-        val actionGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row1.addView(actionButton("📥  Import Contacts", 0xFF00A896.toInt()) { importContacts() }, weightedParams())
-        row1.addView(actionButton("➕  Add Member", 0xFF3F75E8.toInt()) { addManual() }, weightedParams())
-        actionGrid.addView(row1)
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(actionButton("🔔  CNC Reminder", 0xFF13A88A.toInt()) {
+        val quickActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        quickActions.addView(actionButton("＋  Add Member", 0xFF246BCE.toInt()) { addManual() },
+            LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(0, 0, dp(5), 0) })
+        quickActions.addView(actionButton("Import Contacts", 0xFF16856B.toInt()) { importContacts() },
+            LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(5), 0, 0, 0) })
+        main.addView(quickActions, marginParams(-1, -2, 0, 0, 0, 8))
+
+        val secondActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        secondActions.addView(actionButton("CNC Reminder", 0xFF68798D.toInt()) {
             ReminderScheduler.scheduleNext(this@MainActivity)
             Toast.makeText(this@MainActivity, "Monthly CNC reminder is scheduled", Toast.LENGTH_LONG).show()
-        }, weightedParams())
-        row2.addView(actionButton("🔊  ${tr("Voice Reminder", "వాయిస్ రిమైండర్")}", 0xFF9B51E0.toInt()) { speakReminder() }, weightedParams())
-        actionGrid.addView(row2)
-        val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row3.addView(actionButton("🟢  WhatsApp Boot Camp", 0xFF159B63.toInt()) { showEventMessage("BOOT CAMP") }, weightedParams())
-        row3.addView(actionButton("📅  Meeting Message", 0xFF2878C8.toInt()) { showEventMessage("MEETING") }, weightedParams())
-        actionGrid.addView(row3)
-        val row4 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row4.addView(actionButton("📩  SMS Automation", 0xFF168C82.toInt()) { startBulkSmsAutomation() }, weightedParams())
-        row4.addView(actionButton("📞  Call Reminder Info", 0xFFB65A25.toInt()) {
-            AlertDialog.Builder(this@MainActivity)
-                .setTitle("Call reminders")
-                .setMessage("ప్రతి సభ్యుడి దగ్గర ఉన్న Call Alert బటన్ ద్వారా సమయం ఎంచుకోండి. ఆ సమయానికి నోటిఫికేషన్ వస్తుంది; దానిని నొక్కితే Dialer తెరుచుకుంటుంది. Android అనుమతి లేకుండా యాప్ స్వయంగా కాల్ ప్రారంభించదు.")
-                .setPositiveButton("OK", null).show()
-        }, weightedParams())
-        actionGrid.addView(row4)
-        actionGrid.addView(actionButton("🔄  Check for Updates / అప్‌డేట్స్", 0xFF0B7894.toInt()) { checkForUpdates() }, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(6) })
-        actionGrid.addView(actionButton("🎬  CNC Reminder Center / CNC షార్ట్స్", 0xFFB65A25.toInt()) { startActivity(Intent(this, CncReminderCenterActivity::class.java)) }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(6) })
-        actionGrid.addView(actionButton("🤖  AI Assistant / AI సహాయకుడు", 0xFF7B42C2.toInt()) { showAiAssistant() }, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(6) })
-        actionGrid.addView(actionButton("📤  ${tr("Backup / Share Member List", "బ్యాకప్ / సభ్యుల జాబితా షేర్")}", 0xFFFF8A3D.toInt()) { shareBackup() },
-            LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(6) })
-        actionGrid.addView(actionButton("⚙️  ${tr("Settings / Language", "సెట్టింగ్స్ / భాష")}", 0xFF52647A.toInt()) { showLanguageSettings() },
-            LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
-        main.addView(actionGrid, marginParams(-1, -2, 0, 0, 0, 16))
+        }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(0, 0, dp(5), 0) })
+        secondActions.addView(actionButton("Zoom Meetings", 0xFF68798D.toInt()) { showZoomMeetingCenter() },
+            LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(5), 0, 0, 0) })
+        main.addView(secondActions, marginParams(-1, -2, 0, 0, 0, 14))
 
         search = EditText(this).apply {
             hint = "🔍  ${tr("Search member name or phone", "సభ్యుడి పేరు లేదా ఫోన్ వెతకండి")}"
