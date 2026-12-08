@@ -18,6 +18,8 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -127,7 +129,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 7 -> showAboutApp()
                 8 -> showAppHelp()
                 9 -> openOfficialVestigePage("https://global.myvestige.com/downloadsNew.aspx")
-                10 -> openOfficialVestigePage("https://www.myvestige.com/offer")
+                10 -> showVoucherCenter()
             }
             true
         }
@@ -141,6 +143,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (_: Exception) {
             toast("ఈ పేజీని తెరవలేకపోయాం. ఇంటర్నెట్ కనెక్షన్ తనిఖీ చేయండి.")
         }
+    }
+
+    // Shows the official Vestige voucher/offers page inside this app.
+    private fun showVoucherCenter() {
+        val webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            webViewClient = WebViewClient()
+            loadUrl("https://www.myvestige.com/offer")
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(4))
+            addView(TextView(this@MainActivity).apply {
+                text = "🎟️ Vestige Product Vouchers & Offers"
+                textSize = 17f
+                setTextColor(0xFF17365D.toInt())
+                setPadding(dp(8), dp(8), dp(8), dp(12))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            })
+            addView(webView, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Voucher Center")
+            .setView(container)
+            .setPositiveButton("Close", null)
+            .create()
+        dialog.setOnDismissListener {
+            webView.stopLoading()
+            webView.destroy()
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.96f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.84f).toInt()
+        )
     }
 
     private fun showSpecialFeatures() {
