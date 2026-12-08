@@ -156,21 +156,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 404 && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                prefs.edit().putString("team_photo_uri", uri.toString()).apply()
-                buildScreen()
-                Toast.makeText(this, "టీమ్ ఫోటో సేవ్ అయింది", Toast.LENGTH_SHORT).show()
-            } catch (_: Exception) {
-                Toast.makeText(this, "ఈ ఫోటోను సేవ్ చేయలేకపోయాం. మరో ఫోటో ఎంచుకోండి.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
     private fun showTeamNameEditor() {
         val input = EditText(this).apply {
             setSingleLine(true)
@@ -825,7 +810,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == voiceRequest && resultCode == RESULT_OK) {
+        if (requestCode == 404 && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.edit().putString("team_photo_uri", uri.toString()).apply()
+                buildScreen()
+                Toast.makeText(this, "టీమ్ ఫోటో సేవ్ అయింది", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "ఈ ఫోటోను సేవ్ చేయలేకపోయాం. మరో ఫోటో ఎంచుకోండి.", Toast.LENGTH_LONG).show()
+            }
+        } else if (requestCode == voiceRequest && resultCode == RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             aiInput?.setText(spoken)
             if (spoken.isNotBlank()) answerAi(spoken, true)
