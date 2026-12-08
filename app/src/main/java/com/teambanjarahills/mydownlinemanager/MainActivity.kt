@@ -114,6 +114,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.menu.add(0, 6, 5, "🔄  Check for Updates")
         popup.menu.add(0, 7, 6, "ℹ️  About App")
         popup.menu.add(0, 8, 7, "❓  Help")
+        popup.menu.add(0, 9, 8, "🛍️  Vestige Product Catalogue")
+        popup.menu.add(0, 10, 9, "🎟️  Product Voucher / Offers")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showLanguageSettings()
@@ -124,10 +126,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 6 -> checkForUpdates()
                 7 -> showAboutApp()
                 8 -> showAppHelp()
+                9 -> openOfficialVestigePage("https://global.myvestige.com/downloadsNew.aspx")
+                10 -> openOfficialVestigePage("https://www.myvestige.com/offer")
             }
             true
         }
         popup.show()
+    }
+
+
+    private fun openOfficialVestigePage(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+        } catch (_: Exception) {
+            toast("ఈ పేజీని తెరవలేకపోయాం. ఇంటర్నెట్ కనెక్షన్ తనిఖీ చేయండి.")
+        }
     }
 
     private fun showSpecialFeatures() {
