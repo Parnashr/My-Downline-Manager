@@ -120,6 +120,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.menu.add(0, 10, 9, "🎟️  Product Voucher / Offers")
         popup.menu.add(0, 11, 10, "🎥  Zoom Meetings")
         popup.menu.add(0, 12, 11, "✏️  Edit Team Name")
+        popup.menu.add(0, 13, 12, "🖼️  Change Team Photo")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showLanguageSettings()
@@ -134,12 +135,41 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 10 -> showVoucherCenter()
                 11 -> showZoomMeetingCenter()
                 12 -> showTeamNameEditor()
+                13 -> chooseTeamPhoto()
             }
             true
         }
         popup.show()
     }
 
+
+    private fun chooseTeamPhoto() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        try {
+            startActivityForResult(intent, 404)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Gallery తెరవలేకపోయాం", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 404 && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                prefs.edit().putString("team_photo_uri", uri.toString()).apply()
+                buildScreen()
+                Toast.makeText(this, "టీమ్ ఫోటో సేవ్ అయింది", Toast.LENGTH_SHORT).show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "ఈ ఫోటోను సేవ్ చేయలేకపోయాం. మరో ఫోటో ఎంచుకోండి.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     private fun showTeamNameEditor() {
         val input = EditText(this).apply {
@@ -366,14 +396,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(16), dp(14), dp(12), dp(14))
             background = rounded(0xFF17365D.toInt(), 18)
         }
-        val logo = TextView(this).apply {
-            text = "✦"
-            textSize = 28f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFFFFFFF.toInt())
+        val logo = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
             background = rounded(0xFFD5A642.toInt(), 14)
+            val savedPhoto = prefs.getString("team_photo_uri", null)
+            if (!savedPhoto.isNullOrBlank()) {
+                try { setImageURI(Uri.parse(savedPhoto)) } catch (_: Exception) { setImageResource(android.R.drawable.ic_menu_gallery) }
+            } else {
+                setImageResource(android.R.drawable.ic_menu_gallery)
+            }
+            setOnClickListener { chooseTeamPhoto() }
+            contentDescription = "Team photo – tap to change"
         }
-        header.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
+        header.addView(logo, LinearLayout.LayoutParams(dp(54), dp(54)))
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), 0, 0, 0)
