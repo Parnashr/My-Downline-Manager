@@ -13,6 +13,8 @@ Android Kotlin application.
 - Monthly reminder notification scheduled for 9:00 AM on dates 2–14.
 - Reschedule reminder after device reboot.
 - Share/export member list as JSON text backup.
+- Consent-based SMS batch sender for selected pending members (user selects recipients and confirms before sending; maximum 25 per batch; Android SEND_SMS permission and SIM charges apply).
+- Schedule a call reminder for an individual member; the notification opens the phone dialer when tapped.
 
 ## Build a signed release APK
 1. Open the repository's **Actions** tab.
@@ -28,8 +30,8 @@ The signed release build requires these repository secrets:
 - `KEY_PASSWORD`
 
 ## Important feature limitations in this source version
-- The app opens the Android dialer; it does not automatically place calls.
-- It does not automatically send SMS or WhatsApp messages.
+- Android does not allow this app to silently place unattended phone calls reliably. Call reminders notify the user and open the dialer; the user must tap Call.
+- SMS batches are sent only after the app user selects recipients and confirms that they have agreed to receive the reminder. SMS sending is not a recurring unattended schedule; a working SIM, SMS balance, carrier support, and Android permission are required. Each batch is limited to 25 recipients.
 - The Telugu TTS feature is a local preview only; it does not speak to a person during a phone call.
 - Member data is stored locally on the device. Cloud sync and Firebase backup are not included.
 - Reminder delivery can be affected by Android notification permissions and battery restrictions.
