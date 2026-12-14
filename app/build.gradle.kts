@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.teambanjarahills.mydownlinemanager"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "1"}"
